@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Courses</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-primary p-3">
+  <span class="navbar-brand">Courses</span>
+  <div>
+    <a href="index.html" class="btn btn-light btn-sm">Home</a>
+    <button onclick="logout()" class="btn btn-danger btn-sm">Logout</button>
+  </div>
+</nav>
+
+<div class="container mt-4">
+  <div id="courses" class="row"></div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const token = localStorage.getItem("token");
+    if(!token) window.location = "login.html";
+
+    const authHeader = { "Authorization": "Bearer " + token };
+
+    function logout(){
+        localStorage.clear();
+        window.location = "login.html";
+    }
+    window.logout = logout;
+
+    // Load courses
+    fetch("/courses", { headers: authHeader })
+    .then(res => res.json())
+    .then(data => {
+        const container = document.getElementById("courses");
+        container.innerHTML = "";
+
+        if(!data || data.length === 0){
+            container.innerHTML = "<p>No courses available yet.</p>";
+            return;
+        }
+
+        data.forEach(course => {
+            container.innerHTML += `
+            <div class="col-md-4">
+                <div class="card mb-3 shadow-sm">
+                    ${course.thumbnail ? `<img src="/uploads/${course.thumbnail}" class="card-img-top" alt="${course.title}">` : ""}
+                    <div class="card-body">
+                        <h5 class="card-title">${course.title}</h5>
+                        <p class="card-text">${course.description}</p>
+                        <a href="lessons.html?course_id=${course.id}" class="btn btn-primary btn-sm">View Lessons</a>
+                    </div>
+                </div>
+            </div>
+            `;
+        });
+    })
+    .catch(err => console.error("Error loading courses:", err));
+});
+</script>
+
+</body>
+</html>

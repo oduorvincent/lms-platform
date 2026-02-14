@@ -1,0 +1,199 @@
+<!DOCTYPE html> 
+<html>
+<head>
+<title>Admin Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-dark p-3">
+  <span class="navbar-brand">Admin Dashboard</span>
+  <a href="index.html" class="btn btn-light btn-sm">Back to Site</a>
+</nav>
+
+<div class="container mt-4">
+
+  <!-- ================= BOOK UPLOAD ================= -->
+  <div class="card p-4 mb-4">
+    <h4>Upload Book (PDF)</h4>
+    <input type="text" id="bookTitle" class="form-control mb-2" placeholder="Book Title">
+    <input type="file" id="bookFile" class="form-control mb-2">
+    <button onclick="uploadBook()" class="btn btn-primary">Upload Book</button>
+  </div>
+
+  <!-- ================= VIDEO UPLOAD ================= -->
+  <div class="card p-4 mb-4">
+    <h4>Upload Video</h4>
+    <input type="text" id="videoTitle" class="form-control mb-2" placeholder="Video Title">
+    <input type="file" id="videoFile" class="form-control mb-2">
+    <button onclick="uploadVideo()" class="btn btn-success">Upload Video</button>
+  </div>
+
+  <!-- ================= ADD QUESTION ================= -->
+  <div class="card p-4 mb-4">
+    <h4>Add Assessment Question</h4>
+    <textarea id="question" class="form-control mb-2" placeholder="Question"></textarea>
+    <input id="a" class="form-control mb-2" placeholder="Option A">
+    <input id="b" class="form-control mb-2" placeholder="Option B">
+    <input id="c" class="form-control mb-2" placeholder="Option C">
+    <input id="d" class="form-control mb-2" placeholder="Option D">
+    <input id="correct" class="form-control mb-2" placeholder="Correct Answer (A/B/C/D)">
+    <button onclick="addQuestion()" class="btn btn-warning">Add Question</button>
+  </div>
+
+  <!-- ================= CREATE COURSE ================= -->
+  <div class="card p-4 mb-4">
+    <h4>Create Course</h4>
+    <input type="text" id="courseTitle" class="form-control mb-2" placeholder="Course Title">
+    <textarea id="courseDesc" class="form-control mb-2" placeholder="Course Description"></textarea>
+    <input type="file" id="courseThumbnail" class="form-control mb-2">
+    <button onclick="createCourse()" class="btn btn-info">Create Course</button>
+  </div>
+
+</div>
+
+<script>
+const token = localStorage.getItem("token");
+
+// Ensure admin is logged in
+if (!token) {
+    alert("Please log in as admin first");
+    window.location = "login.html";
+}
+
+// ================= BOOK UPLOAD =================
+async function uploadBook(){
+    if(!bookTitle.value || !bookFile.files[0]){
+        return alert("Please provide both title and file");
+    }
+
+    const formData = new FormData();
+    formData.append("title", bookTitle.value);
+    formData.append("file", bookFile.files[0]);
+
+    try {
+        const res = await fetch("/upload-book", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + token },
+            body: formData
+        });
+
+        if(res.ok){
+            alert("Book Uploaded");
+            bookTitle.value = "";
+            bookFile.value = "";
+        } else {
+            const text = await res.text();
+            alert("Upload failed: " + text);
+        }
+    } catch (err) {
+        alert("Error uploading book: " + err.message);
+    }
+}
+
+// ================= VIDEO UPLOAD =================
+async function uploadVideo(){
+    if(!videoTitle.value || !videoFile.files[0]){
+        return alert("Please provide both title and file");
+    }
+
+    const formData = new FormData();
+    formData.append("title", videoTitle.value);
+    formData.append("file", videoFile.files[0]);
+
+    try {
+        const res = await fetch("/upload-video", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + token },
+            body: formData
+        });
+
+        if(res.ok){
+            alert("Video Uploaded");
+            videoTitle.value = "";
+            videoFile.value = "";
+        } else {
+            const text = await res.text();
+            alert("Upload failed: " + text);
+        }
+    } catch (err) {
+        alert("Error uploading video: " + err.message);
+    }
+}
+
+// ================= ADD QUESTION =================
+async function addQuestion(){
+    if(!question.value || !a.value || !b.value || !c.value || !d.value || !correct.value){
+        return alert("All fields are required");
+    }
+
+    try {
+        const res = await fetch("/add-question", {
+            method:"POST",
+            headers:{
+                "Content-Type":"application/json",
+                "Authorization":"Bearer " + token
+            },
+            body: JSON.stringify({
+                assessment_id:1,
+                question: question.value,
+                option_a: a.value,
+                option_b: b.value,
+                option_c: c.value,
+                option_d: d.value,
+                correct_answer: correct.value.toUpperCase()
+            })
+        });
+
+        if(res.ok){
+            alert("Question Added");
+            question.value = "";
+            a.value = ""; b.value = ""; c.value = ""; d.value = ""; correct.value = "";
+        } else {
+            const text = await res.text();
+            alert("Failed to add question: " + text);
+        }
+    } catch (err) {
+        alert("Error adding question: " + err.message);
+    }
+}
+
+// ================= CREATE COURSE =================
+async function createCourse(){
+    if(!courseTitle.value || !courseDesc.value){
+        return alert("Please provide title and description");
+    }
+
+    const formData = new FormData();
+    formData.append("title", courseTitle.value);
+    formData.append("description", courseDesc.value);
+
+    if(courseThumbnail.files[0]){
+        formData.append("thumbnail", courseThumbnail.files[0]);
+    }
+
+    try {
+        const res = await fetch("/create-course", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + token },
+            body: formData
+        });
+
+        if(res.ok){
+            alert("Course Created Successfully");
+            courseTitle.value = "";
+            courseDesc.value = "";
+            courseThumbnail.value = "";
+        } else {
+            const text = await res.text();
+            alert("Failed to create course: " + text);
+        }
+    } catch (err) {
+        alert("Error creating course: " + err.message);
+    }
+}
+</script>
+
+</body>
+</html>

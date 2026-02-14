@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center">
+        <h2>Student Dashboard</h2>
+        <button class="btn btn-danger" onclick="logout()">Logout</button>
+    </div>
+
+    <hr>
+
+    <!-- ================= PERFORMANCE ================= -->
+    <h4 class="mt-4">Performance Analytics</h4>
+    <div class="row text-center">
+        <div class="col-md-4">
+            <div class="card p-3 shadow-sm">
+                <h6>Average Score</h6>
+                <h4 id="avgScore">0%</h4>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-3 shadow-sm">
+                <h6>Best Score</h6>
+                <h4 id="bestScore">0%</h4>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-3 shadow-sm">
+                <h6>Total Attempts</h6>
+                <h4 id="totalAttempts">0</h4>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= ATTEMPTS ================= -->
+    <h4 class="mt-5">My Attempts</h4>
+    <div id="attemptsContainer"></div>
+
+    <!-- ================= BOOKS =================
+    <h4 class="mt-5">Books</h4>
+    <div id="booksContainer" class="row"></div>
+
+    <! ================= VIDEOS ================= -->
+    <!-- <h4 class="mt-5">Videos</h4>
+    <div id="videosContainer" class="row"></div> --> 
+
+</div>
+
+
+<script>
+const token = localStorage.getItem("token");
+
+if (!token) {
+    window.location.href = "login.html";
+}
+
+// ================= LOGOUT =================
+function logout() {
+    localStorage.removeItem("token");
+    window.location.href = "login.html";
+}
+
+// ================= LOAD BOOKS =================
+fetch("/books")
+.then(res => res.json())
+.then(data => {
+    const container = document.getElementById("booksContainer");
+    container.innerHTML = "";
+
+    if (data.length === 0) {
+        container.innerHTML = "<p>No books uploaded yet.</p>";
+        return;
+    }
+
+    data.forEach(book => {
+        container.innerHTML += `
+            <div class="col-md-4">
+                <div class="card p-3 mb-4 shadow-sm">
+                    <h6>${book.title}</h6>
+                    <a href="/uploads/${book.file_path}" 
+                       target="_blank" 
+                       class="btn btn-primary btn-sm mt-2">
+                       View Book
+                    </a>
+                </div>
+            </div>
+        `;
+    });
+});
+
+// ================= LOAD VIDEOS =================
+fetch("/videos")
+.then(res => res.json())
+.then(data => {
+    const container = document.getElementById("videosContainer");
+    container.innerHTML = "";
+
+    if (data.length === 0) {
+        container.innerHTML = "<p>No videos uploaded yet.</p>";
+        return;
+    }
+
+    data.forEach(video => {
+        container.innerHTML += `
+            <div class="col-md-6">
+                <div class="card p-3 mb-4 shadow-sm">
+                    <h6>${video.title}</h6>
+                    <video width="100%" controls class="mt-2">
+                        <source src="/uploads/${video.file_path}" type="video/mp4">
+                        Your browser does not support video.
+                    </video>
+                </div>
+            </div>
+        `;
+    });
+});
+
+// ================= LOAD ATTEMPTS =================
+fetch("/my-attempts", {
+    headers: { "Authorization": token }
+})
+.then(res => res.json())
+.then(data => {
+    const container = document.getElementById("attemptsContainer");
+    container.innerHTML = "";
+
+    if (data.length === 0) {
+        container.innerHTML = "<p>No attempts yet.</p>";
+        return;
+    }
+
+    data.forEach(a => {
+        container.innerHTML += `
+            <div class="card p-2 mb-2 shadow-sm">
+                <strong>Assessment:</strong> ${a.assessment_id} |
+                <strong>Score:</strong> ${a.score}/${a.total} 
+                (${Number(a.percentage).toFixed(1)}%) |
+                <small>${new Date(a.created_at).toLocaleString()}</small>
+            </div>
+        `;
+    });
+});
+
+// ================= LOAD ANALYTICS =================
+fetch("/analytics", {
+    headers: { "Authorization": token }
+})
+.then(res => res.json())
+.then(data => {
+    document.getElementById("avgScore").innerText =
+        data.avg_score ? Number(data.avg_score).toFixed(1) + "%" : "0%";
+
+    document.getElementById("bestScore").innerText =
+        data.best_score ? Number(data.best_score).toFixed(1) + "%" : "0%";
+
+    document.getElementById("totalAttempts").innerText =
+        data.attempts || 0;
+});
+</script>
+
+</body>
+</html>

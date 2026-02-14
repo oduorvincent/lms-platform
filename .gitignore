@@ -1,0 +1,17 @@
+# Environment variables
+.env
+.env.*
+
+# Node modules
+node_modules/
+
+# Uploads (optional, recommended)
+uploads/
+
+# Logs
+logs/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Portal</title>
+
+<!-- Bootstrap -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<!-- PDF.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<style>
+.card:hover {
+  transform: translateY(-5px);
+  transition: 0.2s ease;
+}
+canvas {
+  border-radius: 5px;
+}
+.video-wrapper {
+  height: 220px;
+  overflow: hidden;
+  border-radius: 5px;
+}
+.video-wrapper video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+</style>
+</head>
+
+<body class="bg-light">
+
+<!-- ================= NAVBAR WITH HAMBURGER ================= -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary p-3">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="#">Welcome, <span id="username"></span></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMenu" 
+        aria-controls="navbarMenu" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navbarMenu">
+      <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+        <li class="nav-item"><a class="nav-link" href="dashboard.html">Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link" href="#books-section">Books</a></li>
+        <li class="nav-item"><a class="nav-link" href="#videos-section">Videos</a></li>
+        <li class="nav-item"><a class="nav-link" href="#courses-section">Courses</a></li>
+        <li class="nav-item"><button onclick="logout()" class="btn btn-danger btn-sm ms-2">Logout</button></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<div class="container mt-4">
+
+<!-- ================= BOOKS ================= -->
+<h4 id="books-section" class="mb-3">📚 Noma Staffing Library</h4>
+<div id="books" class="row mb-3"></div>
+<div class="text-center mb-5">
+  <button id="toggleBooksBtn" class="btn btn-outline-primary btn-sm d-none">See more books...</button>
+</div>
+
+<!-- ================= VIDEOS ================= -->
+<h4 id="videos-section" class="mb-3">🎥 Video Materials</h4>
+<div id="videos" class="row mb-3"></div>
+<div class="text-center mb-5">
+  <button id="toggleVideosBtn" class="btn btn-outline-primary btn-sm d-none">See more videos...</button>
+</div>
+
+<!-- ================= COURSES ================= -->
+<h4 id="courses-section" class="mb-3">🎓 My Courses</h4>
+<div id="courses" class="row mb-5"></div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+    const token = localStorage.getItem("token");
+    if(!token) window.location = "login.html";
+
+    document.getElementById("username").innerText = localStorage.getItem("name");
+
+    function logout(){
+      localStorage.clear();
+      window.location = "login.html";
+    }
+    window.logout = logout;
+
+    const authHeader = { "Authorization": "Bearer " + token };
+
+    /* ================= BOOKS ================= */
+    let allBooks = [];
+    let showingAllBooks = false;
+
+    fetch("/books", { headers: authHeader })
+    .then(res=>res.json())
+    .then(data=>{
+      allBooks = data || [];
+      renderBooks();
+    });
+
+    function renderBooks(){
+      const container = document.getElementById("books");
+      const toggleBtn = document.getElementById("toggleBooksBtn");
+      container.innerHTML = "";
+
+      if(allBooks.length === 0){
+        container.innerHTML = "<p>No books uploaded yet.</p>";
+        toggleBtn.classList.add("d-none");
+        return;
+      }
+
+      const booksToShow = showingAllBooks ? allBooks : allBooks.slice(0,8);
+
+      booksToShow.forEach((b, index)=>{
+        container.innerHTML += `
+          <div class="col-md-3">
+            <div class="card p-2 mb-4 shadow-sm">
+              <canvas id="thumb-${index}" class="w-100" style="height:200px;background:#f8f9fa;"></canvas>
+              <h6 class="mt-2">${b.title}</h6>
+              <a href="/uploads/${b.file_path}" target="_blank" class="btn btn-primary btn-sm mt-2 w-100">Read Book</a>
+            </div>
+          </div>
+        `;
+
+        const url = "/uploads/" + b.file_path;
+        const loadingTask = pdfjsLib.getDocument(url);
+        loadingTask.promise.then(pdf => {
+          pdf.getPage(1).then(page => {
+            const viewport = page.getViewport({ scale: 0.5 });
+            const canvas = document.getElementById(`thumb-${index}`);
+            const context = canvas.getContext('2d');
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            page.render({ canvasContext: context, viewport: viewport });
+          });
+        });
+      });
+
+      if(allBooks.length > 8){
+        toggleBtn.classList.remove("d-none");
+        toggleBtn.innerText = showingAllBooks ? "Show less" : "See more books...";
+      } else toggleBtn.classList.add("d-none");
+    }
+
+    document.getElementById("toggleBooksBtn").addEventListener("click", ()=>{
+      showingAllBooks = !showingAllBooks;
+      renderBooks();
+    });
+
+    /* ================= VIDEOS ================= */
+    let allVideos = [];
+    let showingAllVideos = false;
+
+    fetch("/videos", { headers: authHeader })
+    .then(res=>res.json())
+    .then(data=>{
+      allVideos = data || [];
+      renderVideos();
+    });
+
+    function renderVideos(){
+      const container = document.getElementById("videos");
+      const toggleBtn = document.getElementById("toggleVideosBtn");
+      container.innerHTML = "";
+
+      if(allVideos.length === 0){
+        container.innerHTML = "<p>No videos uploaded yet.</p>";
+        toggleBtn.classList.add("d-none");
+        return;
+      }
+
+      const videosToShow = showingAllVideos ? allVideos : allVideos.slice(0,8);
+
+      videosToShow.forEach(v=>{
+        container.innerHTML += `
+          <div class="col-md-3">
+            <div class="card p-2 mb-4 shadow-sm">
+              <div class="video-wrapper">
+                <video controls>
+                  <source src="/uploads/${v.file_path}" type="video/mp4">
+                </video>
+              </div>
+              <p class="mt-2 fw-semibold">${v.title}</p>
+            </div>
+          </div>
+        `;
+      });
+
+      if(allVideos.length > 8){
+        toggleBtn.classList.remove("d-none");
+        toggleBtn.innerText = showingAllVideos ? "Show less" : "See more videos...";
+      } else toggleBtn.classList.add("d-none");
+    }
+
+    document.getElementById("toggleVideosBtn").addEventListener("click", ()=>{
+      showingAllVideos = !showingAllVideos;
+      renderVideos();
+    });
+
+    /* ================= COURSES ================= */
+    fetch("/courses", { headers: authHeader })
+    .then(res=>res.json())
+    .then(data=>{
+      const container = document.getElementById("courses");
+      container.innerHTML = "";
+      if(!data || data.length === 0){
+        container.innerHTML = "<p>No courses available yet.</p>";
+        return;
+      }
+
+      data.forEach(course=>{
+        container.innerHTML += `
+          <div class="col-md-4">
+            <div class="card p-3 mb-4 shadow-sm">
+              <h5>${course.title}</h5>
+              <p>${course.description || ""}</p>
+              <div class="progress mb-3">
+                <div class="progress-bar" role="progressbar" style="width:${course.progress || 0}%">
+                  ${course.progress || 0}%
+                </div>
+              </div>
+              <a href="courses.html?id=${course.id}" class="btn btn-primary btn-sm w-100 mb-2">Continue Course</a>
+              <a href="assessment.html?id=${course.id}" class="btn btn-outline-success btn-sm w-100">Take Assessment</a>
+            </div>
+          </div>
+        `;
+      });
+    });
+
+});
+</script>
+
+</body>
+</html>
